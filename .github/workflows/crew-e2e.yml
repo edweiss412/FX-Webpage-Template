@@ -102,7 +102,7 @@ concurrency:
 
 jobs:
   crew-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # 35, raised from 25 when the three crew-offline specs joined (47 tests). Measured
     # 2026-10-30 in the CI posture (CI=1, one production build, --retries=0) on a local
     # Apple-silicon host: 47 passed, a 78.5 s test phase (first case start to last case

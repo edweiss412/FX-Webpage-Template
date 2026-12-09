@@ -57,7 +57,7 @@ concurrency:
 
 jobs:
   lifecycle-layout-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # 35 (was 25): headroom for the workflow_dispatch measurement loop
     # (transitions_repeats × ~60s round-trip samples on top of the PR duty).
     timeout-minutes: 35

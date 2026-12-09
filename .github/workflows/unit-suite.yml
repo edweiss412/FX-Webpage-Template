@@ -100,7 +100,7 @@ concurrency:
 jobs:
   unit-suite-db:
     name: unit-suite-db
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -145,7 +145,7 @@ jobs:
 
   unit-suite-nodb:
     name: unit-suite-nodb
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -220,7 +220,7 @@ jobs:
     name: unit-suite
     needs: [unit-suite-db, unit-suite-nodb]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require every leg of both matrix jobs to have succeeded
