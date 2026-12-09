@@ -37,7 +37,7 @@ export type ScannedRow = { cells: string[]; opener: string; blockMinValueCells: 
 /** A scanned row plus its position in the INPUT array the core was handed. */
 export type ScannedBlockRow = ScannedRow & { index: number };
 
-const ALIGNMENT_SEGMENT = /^[\s:|*-]*$/;
+export const ALIGNMENT_SEGMENT = /^[\s:|*-]*$/;
 
 /**
  * Value cells in one row: non-empty CLEANED cells after column 0.
