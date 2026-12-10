@@ -142,6 +142,28 @@ describe("X.4 no-global-cursor audit", () => {
     expectTokenPass("good-component.tsx");
   });
 
+  test("token-aware layer reports the finding's own line, backtick brackets, and receiver depth", () => {
+    // Failure mode: the fixtures above match values by regex, so a walk that miscounts lines, drops
+    // the backtick element-access branch, or loses the two-level receiver still passes them. Lines
+    // 1-4 hold one finding each, so the expected line is the line it sits on. Lines 5-6 hold none:
+    // a banned string outside brackets is prose, and an allowlisted bare name stays allowed behind
+    // a receiver.
+    const source = [
+      "const a = { b: { lastWatermark: 0 } };",
+      "export const one = process.env[`LAST_CURSOR`];",
+      "export const two = a.b.lastWatermark;",
+      "export const three = x.y.z.lastWatermark;",
+      'export const label = "lastWatermark";',
+      "export const four = checkpoint.lastProcessedAt;",
+    ].join("\n");
+    expect(auditTokenAwareSource("probe.ts", source)).toEqual([
+      "Banned watermark identifier 'lastWatermark' at probe.ts:1",
+      "Banned watermark identifier 'a.b.lastWatermark' at probe.ts:3",
+      "Banned watermark identifier 'lastWatermark' at probe.ts:4",
+      "Banned watermark string 'LAST_CURSOR' at probe.ts:2",
+    ]);
+  });
+
   test("semantic layer rejects singleton/env/module/untyped cursor sources", () => {
     expectSemanticFail(
       "bad-app-settings-cursor.ts",
@@ -272,5 +294,10 @@ describe("X.4 no-global-cursor audit", () => {
     // 2026-08-04: it kept growing. The walk took 124417ms on CI (run 30883271148, shard 1/8) — just
     // past the 120s budget — so the budget goes to 240s for the same ~2x headroom the previous bump
     // was sized for. The audit is unchanged; only its clock is.
+    //
+    // 2026-12-09: the clock was 97% spent (233571ms on main, run 48450101463) and one run tripped
+    // it. This time the audit changed instead: the token layer walks raw compiler nodes rather
+    // than ts-morph wrappers, ~240s to ~21s locally with identical output across the live project.
+    // The clock stays at 240s. If it gets tight again, profile per file before raising it.
   }, 240000);
 });
