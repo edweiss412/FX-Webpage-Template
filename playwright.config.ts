@@ -8,6 +8,18 @@ import { localDatabaseUrl } from "./scripts/local-database-url";
 // only; unset (and in CI) everything stays on 3000 exactly as before.
 const E2E_PORT = process.env.E2E_PORT ?? "3000";
 
+// Heap ceiling for every web server below: `pnpm build`, `next start` and `next dev`
+// all inherit it. GitHub's AWS-hosted runners give Node a ~2 GB default heap where
+// Azure ones give ~4 GB, and `next build` died at the AWS default during "Running
+// TypeScript" (crew-e2e on PR #994, app-e2e and crew-e2e on PR #995). It has to be
+// NODE_OPTIONS, not a CLI flag: next build type-checks in a worker whose heap flags
+// Next builds from NODE_OPTIONS alone (node_modules/next/dist/lib/worker.js).
+// Appended, so any ambient flags survive. Every entry's env carries it;
+// tests/cross-cutting/ciHeapHeadroom.test.ts fails on one that does not.
+const WEB_SERVER_NODE_OPTIONS = [process.env.NODE_OPTIONS, "--max-old-space-size=6144"]
+  .filter(Boolean)
+  .join(" ");
+
 /**
  * Playwright config — three test surfaces:
  *
@@ -300,6 +312,7 @@ export default defineConfig({
       // available: warn and error persist, and info persists whenever it carries a code.
       stdout: "pipe" as const,
       env: {
+        NODE_OPTIONS: WEB_SERVER_NODE_OPTIONS,
         // NEVER the ambient TEST_DATABASE_URL. `.env.local` points it at the REMOTE
         // validation project for the schema-parity gates, and `next dev` / `next start`
         // load `.env.local` INSIDE this server, so an absent key lets the remote value
@@ -341,6 +354,7 @@ export default defineConfig({
         "NEXT_DIST_DIR=.next-dev " +
         "pnpm exec next start --port 3001",
       env: {
+        NODE_OPTIONS: WEB_SERVER_NODE_OPTIONS,
         // NEVER the ambient TEST_DATABASE_URL. `.env.local` points it at the REMOTE
         // validation project for the schema-parity gates, and `next dev` / `next start`
         // load `.env.local` INSIDE this server, so an absent key lets the remote value
@@ -376,6 +390,7 @@ export default defineConfig({
         "NEXT_DIST_DIR=.next-prod " +
         "pnpm exec next start --port 3002",
       env: {
+        NODE_OPTIONS: WEB_SERVER_NODE_OPTIONS,
         // NEVER the ambient TEST_DATABASE_URL. `.env.local` points it at the REMOTE
         // validation project for the schema-parity gates, and `next dev` / `next start`
         // load `.env.local` INSIDE this server, so an absent key lets the remote value
@@ -409,6 +424,7 @@ export default defineConfig({
         "NEXT_DIST_DIR=.next-prod-flip " +
         "pnpm exec next start --port 3003",
       env: {
+        NODE_OPTIONS: WEB_SERVER_NODE_OPTIONS,
         // NEVER the ambient TEST_DATABASE_URL. `.env.local` points it at the REMOTE
         // validation project for the schema-parity gates, and `next dev` / `next start`
         // load `.env.local` INSIDE this server, so an absent key lets the remote value
@@ -426,6 +442,7 @@ export default defineConfig({
       // already reserved by prod-runtime-flip above.
       command: "pnpm build && pnpm exec next start --port 3004",
       env: {
+        NODE_OPTIONS: WEB_SERVER_NODE_OPTIONS,
         ADMIN_DEV_PANEL_ENABLED: "true",
         ENABLE_TEST_AUTH: "true",
         // Build-time required: lib/email/hashForLog.ts throws at module

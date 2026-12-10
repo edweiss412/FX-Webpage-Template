@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import playwrightConfig from "@/playwright.config";
 import vitestConfig from "@/vitest.config";
 
 import { premise } from "../_shared/premise";
@@ -25,6 +26,15 @@ import { premise } from "../_shared/premise";
  * rejects it in unit-suite.yml and x-audits.yml, because a NODE_OPTIONS preload
  * can exit node before any test runs. So the flag rides each command instead.
  * A ceiling, not a reservation: a process that needs less uses less.
+ *
+ * The e2e jobs hit the same split in their Playwright web servers. On PRs #994
+ * and #995, `next build` died at the AWS default heap during "Running
+ * TypeScript" (crew-e2e, phantom-gap-e2e, app-e2e). Those web servers DO take
+ * NODE_OPTIONS, and must: next build runs its type check in a worker
+ * (node_modules/next/dist/build/type-check.js), and Next builds that worker's
+ * heap flags from NODE_OPTIONS alone (node_modules/next/dist/lib/worker.js), so
+ * a flag on the parent's command line never reaches it. The guard above does
+ * not cover playwright.config.ts, and no e2e workflow is in its scan.
  */
 const FLOOR_MB = 4096;
 
@@ -72,5 +82,20 @@ describe("CI heap headroom does not depend on the runner's RAM", () => {
     const mb = heapCeilingMb(command.split(/\s+/));
     expect(mb, command).not.toBeNull();
     expect(mb as number).toBeGreaterThanOrEqual(FLOOR_MB);
+  });
+
+  it("every Playwright web server sets a NODE_OPTIONS heap ceiling at or above the floor", () => {
+    const servers = [playwrightConfig.webServer ?? []].flat();
+    // Unfiltered here (no HELP_DOCS_WALKER_ONLY / CREW_E2E_ONLY / DEV_GATE_ONLY in
+    // the unit run), so every entry the e2e jobs can select is in view.
+    premise("web servers found in playwright.config.ts", servers.length, 4);
+    const ceilings = servers.map((server) => ({
+      url: server.url,
+      mb: heapCeilingMb((server.env?.NODE_OPTIONS ?? "").split(/\s+/)),
+    }));
+    for (const { url, mb } of ceilings) {
+      expect(mb, `${url} NODE_OPTIONS heap ceiling`).not.toBeNull();
+      expect(mb as number, `${url} NODE_OPTIONS heap ceiling`).toBeGreaterThanOrEqual(FLOOR_MB);
+    }
   });
 });
