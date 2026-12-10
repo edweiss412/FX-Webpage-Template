@@ -206,10 +206,10 @@ function allowedRef(value: string): boolean {
 
 export function auditTokenAwareSource(filePath: string, source: string): string[] {
   // One walk over the raw compiler tree, not getDescendantsOfKind. ts-morph wraps every node it
-  // visits, and over the ~4,160-file live project that cost 167-230s locally and pushed the CI
-  // audit past its 240s clock. The node set is unchanged: for token kinds getDescendantsOfKind
-  // descends through node.getChildren(), which includes JSDoc, and so does this walk. Across the
-  // whole live project the two produce the same 1.76M candidates in the same order (2026-12-09).
+  // visits, and the cost of that grows with the heap ceiling: the whole live audit took 46s at
+  // 4096 MB and 117s at 6144 MB locally, against ~18s for this walk at either (2026-12-09). The
+  // node set is unchanged: for token kinds getDescendantsOfKind descends through
+  // node.getChildren(), which includes JSDoc, and so does this walk.
   const sf = makeSourceFile(filePath, source).compilerNode;
   const identifiers: ts.Identifier[] = [];
   const literals: ts.StringLiteral[] = [];
@@ -223,7 +223,9 @@ export function auditTokenAwareSource(filePath: string, source: string): string[
     }
   };
   visit(sf);
-  const text = (node: ts.Node): string => sf.text.slice(node.getStart(sf), node.end);
+  // An identifier is read by its name, as ts-morph's Identifier.getText() did: `l\u0061st` is `last`.
+  const text = (node: ts.Node): string =>
+    ts.isIdentifier(node) ? node.text : sf.text.slice(node.getStart(sf), node.end);
   // 1-based, counting "\n" only, as ts-morph's getStartLineNumber does. Paid per finding, not per node.
   const line = (node: ts.Node): number => {
     let count = 1;

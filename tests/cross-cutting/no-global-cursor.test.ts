@@ -147,7 +147,8 @@ describe("X.4 no-global-cursor audit", () => {
     // the backtick element-access branch, or loses the two-level receiver still passes them. Lines
     // 1-4 hold one finding each, so the expected line is the line it sits on. Lines 5-6 hold none:
     // a banned string outside brackets is prose, and an allowlisted bare name stays allowed behind
-    // a receiver.
+    // a receiver. Line 8's identifier opens its line, so a count from the node's leading trivia
+    // (node.pos, on line 7) instead of its first character reports the wrong line.
     const source = [
       "const a = { b: { lastWatermark: 0 } };",
       "export const one = process.env[`LAST_CURSOR`];",
@@ -155,12 +156,31 @@ describe("X.4 no-global-cursor audit", () => {
       "export const three = x.y.z.lastWatermark;",
       'export const label = "lastWatermark";',
       "export const four = checkpoint.lastProcessedAt;",
+      "const c = {",
+      "  lastCursor: 0,",
+      "};",
     ].join("\n");
     expect(auditTokenAwareSource("probe.ts", source)).toEqual([
       "Banned watermark identifier 'lastWatermark' at probe.ts:1",
       "Banned watermark identifier 'a.b.lastWatermark' at probe.ts:3",
       "Banned watermark identifier 'lastWatermark' at probe.ts:4",
+      "Banned watermark identifier 'lastCursor' at probe.ts:8",
       "Banned watermark string 'LAST_CURSOR' at probe.ts:2",
+    ]);
+  });
+
+  test("token-aware layer reads an identifier by its decoded name when written with escapes", () => {
+    // Failure mode: reading an identifier's raw source text instead of its name. `l\u0061st` is
+    // `last` to the compiler, so line 1 and line 2's receiver must be caught, and line 3 decodes
+    // to `last_éCursor`, which holds no `cursor` token, so it must not be.
+    const source = [
+      "const l\\u0061stWatermark = 1;",
+      "export const two = l\\u0061st.watermark;",
+      "const last_\\u00e9Cursor = 1;",
+    ].join("\n");
+    expect(auditTokenAwareSource("probe.ts", source)).toEqual([
+      "Banned watermark identifier 'lastWatermark' at probe.ts:1",
+      "Banned watermark identifier 'last.watermark' at probe.ts:2",
     ]);
   });
 
@@ -296,8 +316,10 @@ describe("X.4 no-global-cursor audit", () => {
     // was sized for. The audit is unchanged; only its clock is.
     //
     // 2026-12-09: the clock was 97% spent (233571ms on main, run 48450101463) and one run tripped
-    // it. This time the audit changed instead: the token layer walks raw compiler nodes rather
-    // than ts-morph wrappers, ~240s to ~21s locally with identical output across the live project.
-    // The clock stays at 240s. If it gets tight again, profile per file before raising it.
+    // it. Two causes. #993 raised the serial project's heap ceiling to 6144 MB, and the token
+    // layer's ts-morph walk slows as the ceiling rises (the whole audit: 46s at 4096 MB, 117s at
+    // 6144 MB, locally). The token layer now walks raw compiler nodes, ~18s at either ceiling,
+    // with identical output across the live project. The clock stays at 240s. If it gets tight
+    // again, profile per file, and check the heap ceiling, before raising it.
   }, 240000);
 });
