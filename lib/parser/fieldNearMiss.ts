@@ -21,7 +21,7 @@
  */
 import { FIELD_ALIASES, resolveAlias } from "./aliases";
 import { clean, decodeEntities } from "./blocks/_helpers";
-import { scanRowsWithOpener, type ScannedRow } from "./blocks/_rowScan";
+import { ALIGNMENT_SEGMENT, scanRowsWithOpener, type ScannedRow } from "./blocks/_rowScan";
 import { matchesSectionHeader } from "./blocks/_sectionHeaderMatch";
 import { isVenueBlockOpener } from "./blocks/venue";
 import { isKnownSectionHeader } from "./knownSections";
@@ -213,9 +213,17 @@ export const MATRIX_MIN_VALUE_CELLS = 6;
  * `TRANSPORTATION/Load In:` is the transport header merged with its first label. ENDS
  * with, never contains, because room headers carry colons mid-string
  * (`... TOTAL: 74' x 31'`).
+ *
+ * An ALIGNMENT cell is not a label. `scanRowsWithOpener` takes the opener before it skips
+ * alignment rows, so a table whose first `|` line is `| :---: |` opens on `:---:`, and a
+ * centred or right-aligned cell ends in a colon with no label text in it. Read as a label,
+ * it withdrew candidacy from any block cut off from its header row, which is exactly the
+ * damage near-miss cards are there to report (2026-10-25 spec §3.1). The row scan's own
+ * alignment predicate decides it, so the two cannot disagree about what an alignment cell is.
  */
 export function isLabelOpener(opener: string): boolean {
   const segment0 = clean(decodeEntities(opener)).split("/")[0] ?? "";
+  if (ALIGNMENT_SEGMENT.test(segment0)) return false;
   return segment0.trim().endsWith(":");
 }
 
