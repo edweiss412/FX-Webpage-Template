@@ -108,12 +108,15 @@ export default defineConfig({
             ...nightlyExcludes,
           ],
           fileParallelism: false,
-          // Heap ceiling for the single serial forks worker, for the same reason as the
-          // parallel project below: tests/cross-cutting/no-absolute-self-redirect.test.ts
-          // dies under a 2 GB heap (2,356,363,264 bytes max RSS at death, 10 of 143 tests
-          // lost), and AWS-hosted GitHub runners default Node to ~2 GB where Azure ones give
-          // ~4 GB (unit-suite-db OOM on PR #993, tests/cross-cutting/ciHeapHeadroom.test.ts).
-          execArgv: ["--max-old-space-size=6144"],
+          // Heap ceiling for the single serial forks worker. Floor:
+          // tests/cross-cutting/no-absolute-self-redirect.test.ts dies under a 2 GB heap
+          // (2,356,363,264 bytes max RSS at death, 10 of 143 tests lost), and AWS-hosted
+          // GitHub runners default Node to ~2 GB where Azure ones give ~4 GB (unit-suite-db
+          // OOM on PR #993). Cap: x4-no-global-cursor runs here, and its ts-morph walk got
+          // twice as slow at 6144 (local, same file: 131.6 s at 6144, 57.0 s and 63.6 s at
+          // 4096; on CI it timed out at 240 s). 4096 is the default Azure gave when x4 was
+          // fast. Both bounds are pinned by tests/cross-cutting/ciHeapHeadroom.test.ts.
+          execArgv: ["--max-old-space-size=4096"],
         },
       },
       {
