@@ -236,10 +236,27 @@ export function findingFor(siteId: string): string {
 //     field the sheet shows and spec §1.1 item 4 ratifies NO edit-distance fuzzing in v1.
 //     Those three rows are the live instances that spec §9 names as the precondition for
 //     admitting edit distance later.
-// 1019 known silent holes = current parser reality, pinned so a REGRESSION (a NEW silent
+// ─── SHRUNK 2026-12-09 (`fix/parser-mutation-shards`): 10 holes closed, 1019 → 1009.
+//     The nightly parser shards were red from main `0a18befd3` on. The 10 rows are the
+//     collected run's own `fixedHoles` set (run 48434040590, all eight shards, at the
+//     fix commit), and each was probed site by site: still generated, verdict now caught.
+//     Nine flipped SILENT_WRONG to SIGNALED on a notice that landed after the last
+//     re-bless. VENUE_ADDRESS_MISSING (`0922b6d51`) catches eight `merged-cell` fusions
+//     that blank the venue address; PULL_SHEET_MISSING (`70afb1d2c`) catches one
+//     `header-typo` that loses the pull sheet. The tenth, a `text_drift` row in the
+//     consultants `Client:/Contact:` quote header, is ABSORBED: `eaf4a683f` withdrew that
+//     block from near-miss candidacy, so the mutant no longer moves anything.
+//
+//     The nightly showed only five of the ten. Shards 1, 3 and 6 failed their NEW
+//     assertion first, and NEW runs before FIXED, so their fixed rows never printed.
+//     Those three NEW holes were a parser REGRESSION and were repaired, not ledgered:
+//     `eaf4a683f`'s label-opener arm read an alignment cell (`:---:`) as a label, so a
+//     `blank-row:inject` at gap 0, which cuts a header row off from its alignment row,
+//     lost the near-miss it used to raise. Against the repaired parser `newHoles` is 0. ────
+// 1009 known silent holes = current parser reality, pinned so a REGRESSION (a NEW silent
 // hole) or a FIX (a resolved hole → stale row) both fail the nightly harness. Stored as
 // pipe-delimited rows inside a TEMPLATE LITERAL (prettier leaves its interior intact, so each hole
-// stays ONE line instead of prettier exploding 1019 object literals to ~12k lines). Row format:
+// stays ONE line instead of prettier exploding 1009 object literals to ~12k lines). Row format:
 //   siteId|kind|fingerprint|finding|note      (fields are pipe-free: siteId uses ':', fp is hex)
 // finding = OPERATOR_FINDING_MAP[operator] (audit #N or BL-MUTATION-* — never a blanket "unaudited",
 // Codex R3). Fingerprints use the EXHAUSTIVE-by-type signal redaction (oracle.ts redactNode) so an
@@ -247,12 +264,12 @@ export function findingFor(siteId: string): string {
 // fixed; never grow it silently.
 //
 // BREAKDOWN, computed from the rows below by the same script that wrote them:
-//   by operator: blank-row 696, header-typo 133, merged-cell 119, section-reorder 59,
+//   by operator: blank-row 696, header-typo 132, merged-cell 110, section-reorder 59,
 //   column-shift 12;
-//   total 1019 = 1002 wrong + 13 text_drift + 4 signal_loss;
+//   total 1009 = 993 wrong + 12 text_drift + 4 signal_loss;
 //   section-reorder = 59, ALL of kind `wrong` — the operator's entire signal_loss and
 //   text_drift population closed with the positional sweep;
-//   all others = 960 — 943 wrong + 13 text_drift + 4 signal_loss.
+//   all others = 950 — 934 wrong + 12 text_drift + 4 signal_loss.
 //
 // THE FIGURES BEFORE THIS ARC WERE STALE, and by more than any of its shrinks: they read
 // "= 82; all others = 1332; by kind: 1349 wrong + 35 signal_loss + 30 text_drift", which
@@ -1047,7 +1064,6 @@ header-typo:consultants:B7:L37:X0|wrong|e393608617198839|#5|header-typo wrong @ 
 header-typo:consultants:B9:L42:X0|wrong|8ab4f456879a4da4|#5|header-typo wrong @ consultants
 header-typo:east-coast:B13:L60:X0|wrong|e2c917b157967c62|#5|header-typo wrong @ east-coast
 header-typo:east-coast:B2:L5:X0|wrong|06b55fbd98b5758a|#5|header-typo wrong @ east-coast
-header-typo:east-coast:B22:L132:X0|wrong|99b53bbdf845d9b5|#5|header-typo wrong @ east-coast
 header-typo:east-coast:B3:L8:X0|wrong|69d709f6ec503c06|#5|header-typo wrong @ east-coast
 header-typo:east-coast:B6:L26:X0|wrong|1c152af3757faf15|#5|header-typo wrong @ east-coast
 header-typo:east-coast:B7:L28:X0|wrong|782c33283c9e5e23|#5|header-typo wrong @ east-coast
@@ -1102,22 +1118,16 @@ header-typo:rpas:B55:L340:X0|wrong|fd6a8a0fc1c92551|#5|header-typo wrong @ rpas
 header-typo:rpas:B7:L39:X0|wrong|4210eb96e9109559|#5|header-typo wrong @ rpas
 header-typo:rpas:B8:L42:X0|wrong|d33c251051eb5b66|#5|header-typo wrong @ rpas
 merged-cell:2025-03-dci-rpas-central:B20:L317:X0|wrong|3d0a31cc475875e3|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-03-dci-rpas-central
-merged-cell:2025-03-dci-rpas-central:B20:L317:X1|wrong|189ee0312475a5e1|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-03-dci-rpas-central
 merged-cell:2025-03-dci-rpas-central:B20:L318:X1|wrong|3d0a31cc475875e3|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-03-dci-rpas-central
 merged-cell:2025-04-asset-mgmt-cfo-coo:B20:L312:X0|wrong|e2fc4a92a43d87ae|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-04-asset-mgmt-cfo-coo
-merged-cell:2025-04-asset-mgmt-cfo-coo:B20:L312:X1|wrong|2fa93aabb339509e|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-04-asset-mgmt-cfo-coo
 merged-cell:2025-04-asset-mgmt-cfo-coo:B20:L313:X1|wrong|e2fc4a92a43d87ae|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-04-asset-mgmt-cfo-coo
 merged-cell:2025-05-redefining-fixed-income-private-credit:B15:L199:X0|wrong|2b3473ed7cc584d8|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-05-redefining-fixed-income-private-credit
-merged-cell:2025-05-redefining-fixed-income-private-credit:B15:L199:X1|wrong|0fac62bfdfb618e3|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-05-redefining-fixed-income-private-credit
 merged-cell:2025-05-redefining-fixed-income-private-credit:B15:L200:X1|wrong|2b3473ed7cc584d8|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-05-redefining-fixed-income-private-credit
 merged-cell:2025-06-ria-investment-forum:B0:L0:X0|wrong|8bad135e4d72fb48|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-06-ria-investment-forum
 merged-cell:2025-06-ria-investment-forum:B7:L35:X0|wrong|e6b1c43d65d65974|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-06-ria-investment-forum
-merged-cell:2025-06-ria-investment-forum:B7:L35:X1|wrong|2e5687bc850c79e5|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-06-ria-investment-forum
 merged-cell:2025-06-ria-investment-forum:B7:L36:X1|wrong|e6b1c43d65d65974|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-06-ria-investment-forum
 merged-cell:2025-10-consultants-roundtable:B15:L97:X0|wrong|d80f0e429a9ab17f|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-10-consultants-roundtable
-merged-cell:2025-10-consultants-roundtable:B15:L97:X1|wrong|4c3cd960b8a9e985|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-10-consultants-roundtable
 merged-cell:2025-10-consultants-roundtable:B15:L98:X1|wrong|d80f0e429a9ab17f|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-10-consultants-roundtable
-merged-cell:2025-10-consultants-roundtable:B22:L139:X1|text_drift|efac5ce34930a269|BL-MUTATION-MERGED-CELL|merged-cell signal_loss @ 2025-10-consultants-roundtable [triaged 2026-08-10: snippet moved]
 merged-cell:2025-10-consultants-roundtable:B28:L209:X10|wrong|a6da1b6c157d9eee|BL-MUTATION-MERGED-CELL|merged-cell wrong @ 2025-10-consultants-roundtable
 merged-cell:2025-10-consultants-roundtable:B28:L209:X11|text_drift|b344e3a1d4136f99|BL-MUTATION-MERGED-CELL|merged-cell signal_loss @ 2025-10-consultants-roundtable [triaged 2026-08-10: blockRef.index moved, kind unchanged]
 merged-cell:2025-10-consultants-roundtable:B28:L209:X12|text_drift|b344e3a1d4136f99|BL-MUTATION-MERGED-CELL|merged-cell signal_loss @ 2025-10-consultants-roundtable [triaged 2026-08-10: blockRef.index moved, kind unchanged]
@@ -1149,7 +1159,6 @@ merged-cell:consultants:B0:L0:X1|wrong|79cd2637111f5183|BL-MUTATION-MERGED-CELL|
 merged-cell:consultants:B0:L0:X2|wrong|79cd2637111f5183|BL-MUTATION-MERGED-CELL|merged-cell wrong @ consultants
 merged-cell:consultants:B0:L0:X3|wrong|79cd2637111f5183|BL-MUTATION-MERGED-CELL|merged-cell wrong @ consultants
 merged-cell:consultants:B2:L11:X0|wrong|f9d923a26b8e2682|BL-MUTATION-MERGED-CELL|merged-cell wrong @ consultants
-merged-cell:consultants:B2:L11:X1|wrong|278575d2b58f4568|BL-MUTATION-MERGED-CELL|merged-cell wrong @ consultants
 merged-cell:consultants:B2:L12:X1|wrong|f9d923a26b8e2682|BL-MUTATION-MERGED-CELL|merged-cell wrong @ consultants
 merged-cell:consultants:B22:L141:X0|wrong|79dc4876378abbce|BL-MUTATION-MERGED-CELL|merged-cell wrong @ consultants
 merged-cell:consultants:B22:L141:X1|wrong|79dc4876378abbce|BL-MUTATION-MERGED-CELL|merged-cell wrong @ consultants
@@ -1195,11 +1204,9 @@ merged-cell:fixed-income:B20:L165:X0|wrong|5477ef65d2949c0c|BL-MUTATION-MERGED-C
 merged-cell:fixed-income:B5:L35:X0|wrong|046af06d9296f69b|BL-MUTATION-MERGED-CELL|merged-cell wrong @ fixed-income
 merged-cell:fixed-income:B5:L35:X1|wrong|0d7a2594fe1497ad|BL-MUTATION-MERGED-CELL|merged-cell wrong @ fixed-income
 merged-cell:redefining-fi:B2:L11:X0|wrong|2b3473ed7cc584d8|BL-MUTATION-MERGED-CELL|merged-cell wrong @ redefining-fi
-merged-cell:redefining-fi:B2:L11:X1|wrong|0fac62bfdfb618e3|BL-MUTATION-MERGED-CELL|merged-cell wrong @ redefining-fi
 merged-cell:redefining-fi:B2:L12:X1|wrong|2b3473ed7cc584d8|BL-MUTATION-MERGED-CELL|merged-cell wrong @ redefining-fi
 merged-cell:ria:B0:L0:X0|wrong|631fa7c927ce79ce|BL-MUTATION-MERGED-CELL|merged-cell wrong @ ria
 merged-cell:ria:B2:L12:X0|wrong|15f4f83672024a41|BL-MUTATION-MERGED-CELL|merged-cell wrong @ ria
-merged-cell:ria:B2:L12:X1|wrong|d73fe2cc00cd6764|BL-MUTATION-MERGED-CELL|merged-cell wrong @ ria
 merged-cell:ria:B2:L13:X1|wrong|15f4f83672024a41|BL-MUTATION-MERGED-CELL|merged-cell wrong @ ria
 merged-cell:ria:B5:L31:X0|wrong|14c65cf385185186|BL-MUTATION-MERGED-CELL|merged-cell wrong @ ria
 merged-cell:ria:B5:L31:X1|wrong|42919f2f21ba1af8|BL-MUTATION-MERGED-CELL|merged-cell wrong @ ria
