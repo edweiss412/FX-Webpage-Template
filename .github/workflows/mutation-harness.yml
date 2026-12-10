@@ -90,7 +90,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7] # == SHARD_COUNT (tests/parser/mutation/shardPartition.ts)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 125
     # Runs UNTRUSTED code (pnpm install + tests) on PR/feature-branch runs, so it holds NO
     # issues:write — least privilege (Codex #369 R2). All issue mutation is isolated to the
@@ -156,7 +156,7 @@ jobs:
           if-no-files-found: error
 
   parser-gates:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 125
     permissions:
       contents: read
@@ -219,7 +219,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] # == SOURCE_SHARD_COUNT (tests/mutation/source/shardPartition.ts)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 125
     permissions:
       contents: read
@@ -341,7 +341,7 @@ jobs:
           if-no-files-found: error
 
   source-gates:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 125
     permissions:
       contents: read
@@ -378,7 +378,7 @@ jobs:
     # pull request there are none, so it would fail on sixteen missing records
     # and say nothing true about a run that measured nothing.
     if: ${{ always() && github.event_name != 'pull_request' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -453,7 +453,7 @@ jobs:
   notify:
     needs: [parser-shards, parser-gates, source-shards, source-gates, budget]
     if: ${{ always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch)) }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       issues: write

@@ -90,7 +90,7 @@ concurrency:
 
 jobs:
   app-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Measured, not felt (spec section 5.3): the first CI run carrying all 23
     # specs, run 32558218336 on 2026-08-22, took D = 435 s for this job
     # (bootstrap + cold `pnpm build` + 181 identities across both projects).

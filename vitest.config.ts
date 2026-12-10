@@ -108,6 +108,12 @@ export default defineConfig({
             ...nightlyExcludes,
           ],
           fileParallelism: false,
+          // Heap ceiling for the single serial forks worker, for the same reason as the
+          // parallel project below: tests/cross-cutting/no-absolute-self-redirect.test.ts
+          // dies under a 2 GB heap (2,356,363,264 bytes max RSS at death, 10 of 143 tests
+          // lost), and AWS-hosted GitHub runners default Node to ~2 GB where Azure ones give
+          // ~4 GB (unit-suite-db OOM on PR #993, tests/cross-cutting/ciHeapHeadroom.test.ts).
+          execArgv: ["--max-old-space-size=6144"],
         },
       },
       {
