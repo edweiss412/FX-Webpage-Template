@@ -51,7 +51,7 @@ concurrency:
 
 jobs:
   standalone-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Measured 1.9 min for the whole config on a clean worktree; 20 leaves
     # headroom for a cold browser download without masking a hang.
     timeout-minutes: 20
