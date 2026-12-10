@@ -92,7 +92,7 @@ describe("AC-X.2 repository audit", () => {
       scripts?: Record<string, string>;
     };
     expect(packageJson.scripts?.["gen:internal-code-enums"]).toBe(
-      "tsx scripts/extract-internal-code-enums.ts",
+      "tsx --max-old-space-size=6144 scripts/extract-internal-code-enums.ts",
     );
     expect(packageJson.scripts?.["test:audit:x2-no-raw-codes"]).toContain(
       "vitest run tests/cross-cutting/no-raw-codes.test.ts",
