@@ -61,6 +61,13 @@ describe("CI heap headroom does not depend on the runner's RAM", () => {
     for (const [name, mb] of Object.entries(ceilings)) {
       expect(mb, `${name} execArgv heap ceiling`).toBeGreaterThanOrEqual(FLOOR_MB);
     }
+    // A cap on serial too: x4-no-global-cursor runs in it, and its ts-morph walk of
+    // every project file got about twice as slow at a 6144 MB ceiling. On Azure
+    // runners it took 71-137 s before 6144 landed (9cd0d531f) and 202-245 s after,
+    // timing out at 240 s on d4f809618. 4096 is the ~4 GB default Azure runners gave
+    // when it was fast.
+    const SERIAL_CAP_MB = 4096;
+    expect(ceilings.serial, "serial execArgv heap ceiling").toBeLessThanOrEqual(SERIAL_CAP_MB);
   });
 
   it("the x2 generator sets a heap ceiling at or above the floor", () => {
