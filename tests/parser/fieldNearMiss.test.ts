@@ -1417,4 +1417,35 @@ describe("label-opener arm (2026-10-25 AC-4)", () => {
       expect(isLabelOpener(s), JSON.stringify(s)).toBe(false);
     }
   });
+
+  it("isLabelOpener: an alignment cell is not a label, even when it ends in a colon", () => {
+    // `scanRowsWithOpener` takes the opener BEFORE its alignment-row skip, so a table whose
+    // first `|` line is an alignment row opens on `:---:`. Centre and right alignment end
+    // in a colon, and the label rule read them as `Client:`. There is no label text in
+    // them, so they are not form headers (spec §3.2).
+    for (const s of [":---:", "---:", ":---------:", ":-:", " :---: "]) {
+      expect(isLabelOpener(s), JSON.stringify(s)).toBe(false);
+    }
+  });
+
+  it("a block whose header row is cut off from its alignment row stays a candidate home", () => {
+    // The parser mutation harness's `blank-row:inject` at gap 0 puts a blank line between
+    // a header row and its alignment row, so the remainder opens on `:---------:`. Until
+    // the label rule ignored alignment cells, that block lost candidacy and the near-miss
+    // its rows used to raise went quiet (nightly parser shards 1, 3 and 6, from main
+    // 0a18befd3 on). Same JOANN table, same `Diagrams?` row, both shapes.
+    const table = fixtureTable(EAST_COAST_RAW, "Diagrams?");
+    expect(emissionFor(table, "Diagrams?").candidate).toBe("DIagrams");
+
+    const [header, ...rest] = table.split("\n");
+    const detached = `${header!}\n\n${rest.join("\n")}`;
+    const orphanOpener = scanRowsWithOpener(rest.join("\n"))[0]?.opener ?? "";
+    premiseHolds(
+      "the detached remainder opens on an alignment cell that ends in a colon",
+      /^[\s:-]+$/.test(orphanOpener) && orphanOpener.trim().endsWith(":"),
+    );
+    const fired = emissionFor(detached, "Diagrams?");
+    expect(fired.candidate).toBe("DIagrams");
+    expect(fired.blockRef?.kind).toBe("section");
+  });
 });
