@@ -56,7 +56,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   mutation-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     # Runs UNTRUSTED code (pnpm install + real component bundles) on PR runs, so it
     # holds read only — same least-privilege posture as the parser harness job.

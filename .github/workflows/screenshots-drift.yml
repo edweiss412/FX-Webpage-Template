@@ -119,7 +119,7 @@ concurrency:
 
 jobs:
   screenshots-drift:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -184,7 +184,7 @@ jobs:
       # The Docker build ran as root, so .next-screenshots-help/cache is now
       # root-owned; the explicit save step below runs as the runner user and
       # cannot read root-owned files. Reclaim ownership before it, `if: always()`
-      # so a drift failure still leaves a saveable cache. ubuntu-latest grants
+      # so a drift failure still leaves a saveable cache. The ubuntu-24.04 runner grants
       # passwordless sudo.
       - name: Reclaim Next cache ownership (Docker built it as root)
         if: always()

@@ -23,7 +23,7 @@ concurrency:
 jobs:
   traceability-audit:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +80,7 @@ jobs:
 
   x1-catalog-parity:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -114,7 +114,7 @@ jobs:
 
   x2-no-raw-codes:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -148,7 +148,7 @@ jobs:
 
   x3-trust-domain:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -176,7 +176,7 @@ jobs:
 
   x4-no-global-cursor:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -210,7 +210,7 @@ jobs:
 
   x5-email-canonicalization:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -274,7 +274,7 @@ jobs:
     # the x1-x5 convention + the `^x[1-6]-` traceability regex in
     # scripts/generate-traceability.ts.
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -312,7 +312,7 @@ jobs:
     # to talk to the validation REST gateway. Operator wires the secret +
     # variable via `gh secret set` / `gh variable set` post-commit.
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -350,7 +350,7 @@ jobs:
     # TEST_DATABASE_URL is the validation project's session-pooler URL — the same
     # secret the postgrest-dml-lockdown job uses.
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -398,7 +398,7 @@ jobs:
     # runtime. Spec: docs/superpowers/specs/data-quality/
     # 2026-07-26-driveid-guard-cluster-design.md §3.1.
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -427,7 +427,7 @@ jobs:
     # Random seed each run; failures print seed + shrunk counterexample —
     # replay locally: FUZZ_DEEP=1 FUZZ_SEED=<seed> FUZZ_NUM_RUNS=<numRuns> pnpm test:fuzz
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -473,7 +473,7 @@ jobs:
     # here. to_regprocedure pins the function signature (param types + arity) —
     # the drift that matters for a positional-safe service_role deploy.
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -500,7 +500,7 @@ jobs:
     # (DB-free), so unlike the sibling postgrest-dml-lockdown job there is no
     # psql install and no Supabase env.
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -522,7 +522,7 @@ jobs:
     # X6-D-1: solo-dev variant — branch protection removed, no team workflow.
     # See DEFERRED.md §X6-D-1 for re-enable triggers (second admin joins, etc.).
     if: false
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -546,7 +546,7 @@ jobs:
     # X6-D-1: solo-dev variant — branch protection removed, no team workflow.
     # Reader is dormant until the privileged job re-enables; see DEFERRED.md §X6-D-1.
     if: false
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4

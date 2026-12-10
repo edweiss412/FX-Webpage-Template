@@ -114,7 +114,7 @@ concurrency:
 
 jobs:
   admin-layout-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       # The admin app (lib/supabase/server.ts / browser.ts default to "" and THROW

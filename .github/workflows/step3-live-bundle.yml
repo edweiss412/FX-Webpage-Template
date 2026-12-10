@@ -58,7 +58,7 @@ concurrency:
 
 jobs:
   step3-live-bundle:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       # The spec's tsx static-render (step 1) imports the REAL Step3 server chain
