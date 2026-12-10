@@ -1,7 +1,15 @@
 // build-time-only: static-analysis helper run by audit scripts and tests, never by a request
 import { existsSync, readFileSync } from "node:fs";
 import { relative } from "node:path";
-import { Node, Project, ScriptKind, SourceFile, SyntaxKind, type BinaryExpression } from "ts-morph";
+import {
+  Node,
+  Project,
+  ScriptKind,
+  SourceFile,
+  SyntaxKind,
+  ts,
+  type BinaryExpression,
+} from "ts-morph";
 
 import {
   AUTHORITATIVE_GATING_WATERMARKS,
@@ -171,22 +179,20 @@ function makeSourceFile(filePath: string, source: string): SourceFile {
   });
 }
 
-function qualifiedPropertyAccess(node: Node): string | null {
-  if (!Node.isIdentifier(node)) return null;
-  const parent = node.getParent();
-  if (Node.isPropertyAccessExpression(parent) && parent.getNameNode() === node) {
-    const expression = parent.getExpression();
-    if (Node.isIdentifier(expression)) return `${expression.getText()}.${node.getText()}`;
+// The qualified name a property-access identifier is checked under: `a.b` and `a.b.c` keep their
+// receiver, anything deeper falls back to the bare name.
+function qualifiedName(identifier: ts.Identifier, text: (node: ts.Node) => string): string {
+  const parent = identifier.parent;
+  if (parent && ts.isPropertyAccessExpression(parent) && parent.name === identifier) {
+    const receiver = parent.expression;
     if (
-      Node.isPropertyAccessExpression(expression) &&
-      Node.isIdentifier(expression.getExpression())
+      ts.isIdentifier(receiver) ||
+      (ts.isPropertyAccessExpression(receiver) && ts.isIdentifier(receiver.expression))
     ) {
-      return `${expression.getText()}.${node.getText()}`;
+      return `${text(receiver)}.${text(identifier)}`;
     }
-    return node.getText();
   }
-  if (Node.isPropertyAssignment(parent) && parent.getNameNode() === node) return node.getText();
-  return node.getText();
+  return text(identifier);
 }
 
 function allowedRef(value: string): boolean {
@@ -199,28 +205,47 @@ function allowedRef(value: string): boolean {
 }
 
 export function auditTokenAwareSource(filePath: string, source: string): string[] {
-  const sf = makeSourceFile(filePath, source);
+  // One walk over the raw compiler tree, not getDescendantsOfKind. ts-morph wraps every node it
+  // visits, and the cost of that grows with the heap ceiling: the whole live audit took 46s at
+  // 4096 MB and 117s at 6144 MB locally, against ~18s for this walk at either (2026-12-09). The
+  // node set is unchanged: for token kinds getDescendantsOfKind descends through
+  // node.getChildren(), which includes JSDoc, and so does this walk.
+  const sf = makeSourceFile(filePath, source).compilerNode;
+  const identifiers: ts.Identifier[] = [];
+  const literals: ts.StringLiteral[] = [];
+  const templates: ts.NoSubstitutionTemplateLiteral[] = [];
+  const visit = (node: ts.Node): void => {
+    for (const child of node.getChildren(sf)) {
+      if (ts.isIdentifier(child)) identifiers.push(child);
+      else if (ts.isStringLiteral(child)) literals.push(child);
+      else if (ts.isNoSubstitutionTemplateLiteral(child)) templates.push(child);
+      visit(child);
+    }
+  };
+  visit(sf);
+  // An identifier is read by its name, as ts-morph's Identifier.getText() did: `l\u0061st` is `last`.
+  const text = (node: ts.Node): string =>
+    ts.isIdentifier(node) ? node.text : sf.text.slice(node.getStart(sf), node.end);
+  // 1-based, counting "\n" only, as ts-morph's getStartLineNumber does. Paid per finding, not per node.
+  const line = (node: ts.Node): number => {
+    let count = 1;
+    for (let i = node.getStart(sf) - 1; i >= 0; i--) if (sf.text.charCodeAt(i) === 10) count++;
+    return count;
+  };
   const findings: string[] = [];
-  for (const identifier of sf.getDescendantsOfKind(SyntaxKind.Identifier)) {
-    const qualified = qualifiedPropertyAccess(identifier);
-    const value = qualified ?? identifier.getText();
+  for (const identifier of identifiers) {
+    const value = qualifiedName(identifier, text);
     if (!isBannedName(value)) continue;
-    if (allowedRef(value) || allowedRef(identifier.getText())) continue;
+    if (allowedRef(value) || allowedRef(text(identifier))) continue;
     findings.push(
-      `Banned watermark identifier '${value}' at ${repoPath(filePath)}:${identifier.getStartLineNumber()}`,
+      `Banned watermark identifier '${value}' at ${repoPath(filePath)}:${line(identifier)}`,
     );
   }
-  for (const literal of [
-    ...sf.getDescendantsOfKind(SyntaxKind.StringLiteral),
-    ...sf.getDescendantsOfKind(SyntaxKind.NoSubstitutionTemplateLiteral),
-  ]) {
-    const value = literal.getLiteralText();
+  for (const literal of [...literals, ...templates]) {
+    const value = literal.text;
     if (!isBannedName(value) || allowedRef(value)) continue;
-    const parent = literal.getParent();
-    if (Node.isElementAccessExpression(parent)) {
-      findings.push(
-        `Banned watermark string '${value}' at ${repoPath(filePath)}:${literal.getStartLineNumber()}`,
-      );
+    if (literal.parent && ts.isElementAccessExpression(literal.parent)) {
+      findings.push(`Banned watermark string '${value}' at ${repoPath(filePath)}:${line(literal)}`);
     }
   }
   return findings;
